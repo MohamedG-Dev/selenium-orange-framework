@@ -22,7 +22,7 @@ The design keeps tests short and readable. A UI change means updating one page c
 | Tool | Version | Purpose |
 |---|---|---|
 | Java | 21 | Language |
-| Selenium WebDriver | 4.52.0 | Browser automation (local and RemoteWebDriver) |
+| Selenium WebDriver | 4.54.0 | Browser automation (local and RemoteWebDriver) |
 | TestNG | 7.12.0 | Test runner, DataProviders, listeners, parallel execution |
 | Maven | n/a | Build and dependency management, Surefire runs the suite |
 | Apache POI (poi, poi-ooxml) | 6.0.0 | Excel data reading |

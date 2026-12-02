@@ -2,6 +2,8 @@ package com.orangehrm.base;
 
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.net.MalformedURLException;
+import java.net.URI;
 import java.time.Duration;
 import java.util.Properties;
 import java.util.concurrent.TimeUnit;
@@ -16,9 +18,11 @@ import org.openqa.selenium.edge.EdgeDriver;
 import org.openqa.selenium.edge.EdgeOptions;
 import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.firefox.FirefoxOptions;
+import org.openqa.selenium.remote.RemoteWebDriver;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.BeforeSuite;
+import org.testng.annotations.Parameters;
 import org.testng.asserts.SoftAssert;
 
 import com.orangehrm.actionDriver.ActionDriver;
@@ -58,61 +62,86 @@ public class BaseClass {
 	}
 
 	// Initialize the WebDriver based on the browser defined in the properties file
-	private synchronized void launchBrowser() {
+	private synchronized void launchBrowser(String browser) {
 		logger.info("headless raw value = [" + prop.getProperty("headless") + "]");
-		String browser = prop.getProperty("browser");
-		String value = prop.getProperty("headless");
-		if (value == null)
-			throw new IllegalStateException("'headless' is missing in config.properties");
-		boolean headless = Boolean.parseBoolean(value);
-		switch (browser.toUpperCase()) {
-		case "CHROME":
-			ChromeOptions options = new ChromeOptions();
-			if (headless) {
-				options.addArguments("--headless=new");
-				options.addArguments("--window-size=1920,1080");
+		// String browser = prop.getProperty("browser");
+		boolean seleniumGrid = Boolean.parseBoolean(prop.getProperty("seleniumGrid"));
+		String gridURL = prop.getProperty("gridUrl");
+		if (seleniumGrid) {
+			try {
+				if (browser.equalsIgnoreCase("chrome")) {
+					ChromeOptions options = new ChromeOptions();
+					options.addArguments("--headless=new", "--disable-gpu", "--window-size=1920,1080");
+					driver.set(new RemoteWebDriver(URI.create(gridURL).toURL(), options));
+				} else if (browser.equalsIgnoreCase("firefox")) {
+					FirefoxOptions options = new FirefoxOptions();
+					options.addArguments("-headless");
+					driver.set(new RemoteWebDriver(URI.create(gridURL).toURL(), options));
+				} else if (browser.equalsIgnoreCase("edge")) {
+					EdgeOptions options = new EdgeOptions();
+					options.addArguments("--headless=new", "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage");
+					driver.set(new RemoteWebDriver(URI.create(gridURL).toURL(), options));
+				} else {
+					throw new IllegalArgumentException("Browser Not Supported: " + browser);
+				}
+				logger.info("RemoteWebDriver instance created for Grid in headless mode");
+			} catch (MalformedURLException e) {
+				throw new RuntimeException("Invalid URL", e);
 			}
-			options.addArguments("--disable-gpu");// Disbale GPU for headless mode
-			options.addArguments("--disable-notifications");// Disable browser notifications
-			options.addArguments("--no-sandbox");// Required for some CI environments library
-			options.addArguments("--disable-dev-shm-usage");// Resolve issues in
-			// driver = new ChromeDriver();
-			driver.set(new ChromeDriver(options));// New Changes as per thread
-			ExtentManager.registerDriver(getDriver());
-			logger.info("Chrome Driver instance is created");
-			break;
-		case "EDGE":
-			// driver = new EdgeDriver();
-			EdgeOptions edgeoptions = new EdgeOptions();
-			if (headless) {
-				edgeoptions.addArguments("--headless=new");
-				edgeoptions.addArguments("--window-size=1920,1080");
+		} else {
+			String value = prop.getProperty("headless");
+			if (value == null)
+				throw new IllegalStateException("'headless' is missing in config.properties");
+			boolean headless = Boolean.parseBoolean(value);
+			switch (browser.toUpperCase()) {
+			case "CHROME":
+				ChromeOptions options = new ChromeOptions();
+				if (headless) {
+					options.addArguments("--headless=new");
+					options.addArguments("--window-size=1920,1080");
+				}
+				options.addArguments("--disable-gpu");// Disbale GPU for headless mode
+				options.addArguments("--disable-notifications");// Disable browser notifications
+				options.addArguments("--no-sandbox");// Required for some CI environments library
+				options.addArguments("--disable-dev-shm-usage");// Resolve issues in
+				// driver = new ChromeDriver();
+				driver.set(new ChromeDriver(options));// New Changes as per thread
+				ExtentManager.registerDriver(getDriver());
+				logger.info("Chrome Driver instance is created");
+				break;
+			case "EDGE":
+				// driver = new EdgeDriver();
+				EdgeOptions edgeoptions = new EdgeOptions();
+				if (headless) {
+					edgeoptions.addArguments("--headless=new");
+					edgeoptions.addArguments("--window-size=1920,1080");
+				}
+				edgeoptions.addArguments("--disable-gpu");// Disbale GPU for headless mode
+				edgeoptions.addArguments("--disable-notifications");// Disable browser notifications
+				edgeoptions.addArguments("--no-sandbox");// Required for some CI environments library
+				edgeoptions.addArguments("--disabled-dev-shm-usage");// Resolve issues in
+				driver.set(new EdgeDriver(edgeoptions));// New Changes as per thread
+				ExtentManager.registerDriver(getDriver());
+				logger.info("Edge Driver instance is created");
+				break;
+			case "FIREFOX":
+				FirefoxOptions firefoxOptions = new FirefoxOptions();
+				if (headless) {
+					firefoxOptions.addArguments("--headless=new");
+					firefoxOptions.addArguments("--window-size=1920,1080");
+				}
+				firefoxOptions.addArguments("--disable-gpu");// Disbale GPU for headless mode
+				firefoxOptions.addArguments("--disable-notifications");// Disable browser notifications
+				firefoxOptions.addArguments("--no-sandbox");// Required for some CI environments library
+				firefoxOptions.addArguments("--disable-dev-shm-usage");// Resolve issues in
+				// driver = new FirefoxDriver();
+				driver.set(new FirefoxDriver(firefoxOptions));// New Changes as per thread
+				ExtentManager.registerDriver(getDriver());
+				logger.info("Firefox Driver instance is created");
+				break;
+			default:
+				throw new IllegalArgumentException("Invalid browser: " + browser);
 			}
-			edgeoptions.addArguments("--disable-gpu");// Disbale GPU for headless mode
-			edgeoptions.addArguments("--disable-notifications");// Disable browser notifications
-			edgeoptions.addArguments("--no-sandbox");// Required for some CI environments library
-			edgeoptions.addArguments("--disabled-dev-shm-usage");// Resolve issues in
-			driver.set(new EdgeDriver(edgeoptions));// New Changes as per thread
-			ExtentManager.registerDriver(getDriver());
-			logger.info("Edge Driver instance is created");
-			break;
-		case "FIREFOX":
-			FirefoxOptions firefoxOptions = new FirefoxOptions();
-			if (headless) {
-				firefoxOptions.addArguments("--headless=new");
-				firefoxOptions.addArguments("--window-size=1920,1080");
-			}
-			firefoxOptions.addArguments("--disable-gpu");// Disbale GPU for headless mode
-			firefoxOptions.addArguments("--disable-notifications");// Disable browser notifications
-			firefoxOptions.addArguments("--no-sandbox");// Required for some CI environments library
-			firefoxOptions.addArguments("--disabled-dev-shm-usage");// Resolve issues in
-			// driver = new FirefoxDriver();
-			driver.set(new FirefoxDriver(firefoxOptions));// New Changes as per thread
-			ExtentManager.registerDriver(getDriver());
-			logger.info("Firefox Driver instance is created");
-			break;
-		default:
-			throw new IllegalArgumentException("Invalid browser: " + browser);
 		}
 	}
 
@@ -131,9 +160,10 @@ public class BaseClass {
 	}
 
 	@BeforeMethod
-	public synchronized void setup() {
+	@Parameters("browser")
+	public synchronized void setup(String browser) {
 		logger.info("Setting up WebDriver for: " + this.getClass().getSimpleName());
-		launchBrowser();
+		launchBrowser(browser);
 		configureBrowser();
 		logger.info("WebDriver is initialized and Maximized");
 		// Initialize the actionDriver object once

@@ -3,7 +3,7 @@ pipeline{
 	tools{
 		maven 'apache-maven-3.10.0'
 	}
-	envrionment{
+	environment{
 		COMPOSE_PATH = "${WORKSPACE}/docker/"
 		SELENIUM_GRID = "true"
 	}
